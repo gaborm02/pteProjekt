@@ -12,8 +12,8 @@ Az admin felületnek egyfajta felhasználói fiókja van, amelyhez szerepkör ta
 | Publikus látogató | A gyors, statikus weboldal megtekintése | Böngészi a publikált oldalakat és a külső blog bejegyzéseit. Nincs hozzáférése adminisztrációs funkciókhoz, piszkozatokhoz vagy belső adatokhoz. |
 | Tartalomszerkesztő | Oldalak, strukturált rekordok és fájlok biztonságos kezelése, publikálás | Bejelentkezik, oldalakat, rekordokat és fájlokat kezel, publikálást indít. Nem kezel felhasználókat és weboldal-beállításokat. |
 | Adminisztrátor | A rendszer és a weboldal konfigurálása | Mindent tehet, amit a szerkesztő, továbbá felhasználókat regisztrál (hoz létre) és tilt le, weboldalt (site) konfigurál, sablont választ, a blog feed címét állítja. |
-| Telepítő / üzemeltető | Új példány üzembe helyezése, mentés, frissítés | Telepíti a backendet, beállítja a buildfolyamatot és a titkokat, létrehozza az első adminisztrátort. Nem napi tartalomkezelő. |
-| Témavezető / értékelő | A megvalósítás ellenőrzése | Kipróbálja a fő folyamatokat, megvizsgálja a generált kimenetet és a tesztjelentést. |
+| Telepítő / üzemeltető | Új példány üzembe helyezése minimális erőforrással, mentés, frissítés | Telepíti a backendet erőforrás-korlátozott környezetbe, beállítja a buildfolyamatot és a titkokat, létrehozza az első adminisztrátort. Nem napi tartalomkezelő. |
+| Témavezető / értékelő | A kutatás, a döntésindoklás és a megvalósítás ellenőrzése | Ellenőrzi az összehasonlítást, az erőforrás-méréseket, kipróbálja a fő folyamatokat, megvizsgálja a generált kimenetet. |
 
 ## 2. Use case-ek / user storyk
 
@@ -95,7 +95,7 @@ Az admin felületnek egyfajta felhasználói fiókja van, amelyhez szerepkör ta
 ### Use case 9: Telepítés
 
 - **Szereplő:** Telepítő
-- **Fő folyamat:** A dokumentált lépések szerint üzembe helyezi a backendet (Oracle Cloud Always Free), beállítja a titkokat és a buildfolyamatot (GitHub Actions + Pages), létrehozza az első adminisztrátort, majd lefuttatja az első buildet.
+- **Fő folyamat:** A dokumentált lépések szerint üzembe helyezi a backendet egy erőforrás-korlátozott mikropéldányon (Oracle Cloud Always Free Micro, 256 MB memória-limittel), beállítja a titkokat és a buildfolyamatot (GitHub Actions + Pages), létrehozza az első adminisztrátort, majd lefuttatja az első buildet.
 - **Utófeltétel:** Működő admin felület és élő mintaoldal.
 
 ### Oldal életciklusa
@@ -158,7 +158,7 @@ Prioritás: **Kötelező** = a végtermékhez szükséges; **Ajánlott** = fonto
 | A publikált tartalomban hivatkozott fájlokat a generátor build időben letölti és becsomagolja a statikus kimenetbe. | Garantálja, hogy a publikus oldal a backend leállása esetén is hibátlanul, törött képek nélkül működjön. |
 | Titkos kulcsok és emelt jogosultságú tokenek nem kerülhetnek a generált klienskódba és a repóba. | Megakadályozza az illetéktelen hozzáférést a backendhez és a build-folyamathoz. |
 | A külső blogbejegyzéseket a CMS nem tárolja és nem szerkeszti, csak build időben olvassa. A build gyorsítótára buildartefaktum, nem CMS-tartalom. | A kiírás szerint a blog külső szolgáltatótól érkezik. |
-| A generált publikus oldal és az admin felület alkalmazásszerver nélkül, statikusan fut. A backend az egyetlen folyamatosan futó komponens. | Garantálja az alacsony költséget és a gyors betöltődést. |
+| A generált publikus oldal és az admin felület alkalmazásszerver nélkül, statikusan fut. A backend az egyetlen folyamatosan futó komponens, szigorú RAM/CPU-korláton belül. | Garantálja a minimális folyamatos erőforrás-igényt és a gyors betöltődést. |
 | A slug weboldalon belül egyedi. | Az URL-ütközés elkerülése. |
 | A sikertelen build nem módosítja az élő oldalt. | A hibás build ne tegye elérhetetlenné az oldalt. |
 | Felhasználót csak adminisztrátor hozhat létre (meghívásos regisztráció), nyilvános önregisztráció nincs. | Az admin felület védelme. |
@@ -277,9 +277,10 @@ flowchart LR
 
 | Követelmény | Ellenőrzés módja |
 | --- | --- |
+| A backend üresjáratban **100 MB alatti RAM-ot** és **1% alatti CPU-t**, terhelés alatt **200 MB alatti RAM-ot** használ, és 256 MB memória-limitű konténerben stabilan üzemel. | Összehasonlító erőforrás-benchmark Docker konténerben (üresjárat és szimulált szerkesztői terhelés). |
+| A publikus oldal és az admin felület **0 folyamatos szerveroldali RAM/CPU-igénnyel** fut (tisztán statikus kiszolgálás). | Statikus fájlszerveres ellenőrzés futó alkalmazásszerver nélkül. |
+| A havi üzemeltetési költség 0 EUR/hó (mikropéldány + GitHub ingyenes csomag; tartalék VPS esetén legfeljebb 5 EUR/hó). | Költségelemzés, csomaglimitek és tényleges számlák ellenőrzése. |
 | A mintaoldal mobil Lighthouse Performance pontszáma legalább 90, az LCP legfeljebb 1,5 s szimulált gyors 4G hálózaton. | Lighthouse a generált mintaoldalon. |
-| A backend üresjáratban 100 MB alatti, terhelés alatt 200 MB alatti RAM-ot használ. | Erőforrás-mérés tesztkörnyezetben, mintaterheléssel. |
-| A havi üzemeltetési költség 0 EUR/hó (Oracle Cloud Always Free + GitHub ingyenes csomag; tartalék VPS esetén legfeljebb 5 EUR/hó). | Költségelemzés, tényleges számlák / csomaglimitek ellenőrzése. |
 | Mintatartalommal (50 oldal, 20 blogbejegyzés, 50 kép) a build legfeljebb 5 perc alatt lefut. | A CI futási idejének mérése. |
 | Kizárólag HTTPS használatos, a jelszó legalább 10 karakter, a bejelentkezésen kérésszám-korlát van, az API alapértelmezetten tilt, a CORS az admin eredetre korlátozott. | Manuális és automatikus jogosultsági és biztonsági tesztek. |
 | A kimenet és a repó titokmentes. | Secret scanning a CI-ban, a kimenet átvizsgálása tipikus tokenmintákra. |
@@ -294,55 +295,78 @@ flowchart LR
 
 | Kérdés / kockázat | Hatás | Felelős | Feloldás / döntés |
 | --- | --- | --- | --- |
-| Hol fut a backend? | Költség, stabilitás, adatbiztonság. | Hallgató | **Eldöntve:** Oracle Cloud Always Free ARM VM (0 EUR/hó); tartalék: kis VPS (≤ 5 EUR/hó). |
-| Hol fut az admin felület? | Szétválasztás és telepítési egyszerűség. | Hallgató | **Eldöntve:** GitHub Pages, a publikus oldaltól elkülönített eredeten / repóban. |
+| Hol fut a backend és milyen erőforrás-korláttal? | Erőforrás-lábnyom, költség, stabilitás. | Hallgató | **Eldöntve:** Oracle Cloud Always Free Micro (1 GB RAM, 1/8 OCPU) 256 MB Docker memória-limittel; tartalék: kis VPS (≤ 5 EUR/hó). |
+| Hol fut az admin felület és a publikus oldal? | Szétválasztás, 0 állandó szerverigény. | Hallgató | **Eldöntve:** GitHub Pages, két elkülönített eredeten; tartalék: Cloudflare Pages. |
 | Hány blogbejegyzést jelenítsünk meg a feedből? | A blogrész tartalma és frissessége. | Hallgató | **Eldöntve:** Alapértelmezetten a legutóbbi 10 bejegyzés, a weboldal-beállításokban konfigurálható. |
 | Van-e levelezés (SMTP) a jelszó-beállításhoz? | Felhasználók bevezetése. | Hallgató | Az MVP-ben nincs külső SMTP függőség: az adminisztrátor ideiglenes jelszót ad, amelyet az első belépéskor kötelező lecserélni. |
 | Szükséges-e piszkozat-előnézet az első verzióban? | Szerkesztői kényelem. | Hallgató, témavezető | Bővítés, az MVP-ben nem szerepel. |
 | Mi legyen a tartalommal, ha a sablont cserélik? | Az oldalak megjelenése, a blokkok kompatibilitása. | Hallgató | A blokkok sablonfüggetlenek; a sablon csak megjelenít. |
 
-## 8. Kezdeti technikai javaslat
+## 8. Kezdeti technikai javaslat és kutatási összehasonlítás
+
+### Kutatási módszertan
+
+A projekt központi kérdése, hogy egy kisebb szervezet számára mely architektúra biztosítja a **legkisebb folyamatos erőforrás-igényt (RAM, CPU, futó folyamatok száma)** úgy, hogy közben teljesíti a biztonsági, adattulajdonjogi és funkcionális elvárásokat. A kutatás két szakaszból áll:
+
+1. **1. félév — Elméleti és dokumentáció-alapú összehasonlítás:** Három eltérő paradigmát képviselő backend-megközelítés (egyetlen natív bináris: PocketBase; menedzselt BaaS: Firebase; Git-alapú: GitHub + Decap CMS), valamint a hozzájuk tartozó hostingopciók értékelése hivatalos, dátummal ellátott adatok és súlyozott döntési mátrix alapján.
+2. **2. félév — Empirikus erőforrás-benchmark:** Egységes, reprodukálható mérőkörnyezetben (Docker konténer, 256 MB RAM-limit) a kiválasztott PocketBase backend és a Git-alapú OAuth-proxy üresjárati és terhelés alatti RAM/CPU-fogyasztásának, indítási idejének, valamint a teljes publikálási ciklus (build + deploy) futási idejének mérése és dokumentálása.
+
+### 1. Backend-megközelítések összehasonlítása
+
+*Az alábbi adatok a szolgáltatók hivatalos dokumentációi alapján rögzítve (ellenőrzés dátuma: 2026. december 1.; források: pocketbase.io, oracle.com/cloud/free, firebase.google.com/pricing, docs.github.com).*
+
+| Szempont | PocketBase (saját üzemeltetés) | Firebase (Spark ingyenes csomag) | Git-alapú (GitHub + Decap CMS) |
+| --- | --- | --- | --- |
+| **Folyamatos erőforrás-igény (RAM / CPU / folyamat)** | **1 natív Go bináris + beágyazott SQLite:** ~30–80 MB üresjárati RAM, <1% üresjárati CPU, nincs külön adatbázis-szerver. | **0 saját állandó RAM/CPU** (szervermentes, menedzselt infrastruktúra). | **Nincs adatbázis**, de a böngészős hitelesítéshez jellemzően külön futó OAuth-proxy (Node/Go, ~20–60 MB RAM) vagy serverless függvény kell. |
+| **Költség** | **0 EUR/hó** (nyílt forráskódú; Always Free Micro példányon ingyenes, tartalék VPS ≤ 5 EUR/hó). | **0 EUR/hó** a Spark csomagban; szerver oldali publikálási hookhoz (Cloud Functions) és új Storage vödrökhöz bankkártyás **Blaze** csomag szükséges. | **0 EUR/hó** publikus repóval GitHub Free csomagban. |
+| **Ingyenes csomag korlátai** | A választott mikropéldány szabja meg (Oracle Always Free Micro: 1/8 OCPU, 1 GB RAM, 200 GB Block Volume, 10 TB/hó forgalom); nincs API-hívásszám-kvóta. | Firestore: 1 GiB tárhely, 50 000 olvasás / 20 000 írás naponta, 10 GiB/hó kimenő forgalom. Auth: 50 000 MAU. Hosting: 10 GB tárhely, 360 MB/nap. | GitHub Pages: max. 1 GB publikált oldal, 1 GB ajánlott repóméret, 100 GB/hó sávszélesség, csak publikus repó. Actions: publikus repón ingyenes (priváton 2 000 perc/hó). |
+| **Adatok tulajdonjoga** | **Teljes:** egyetlen SQLite fájl és fájlkönyvtár, bármikor szabadon menthető és költöztethető. | **Korlátozott (vendor lock-in):** a szolgáltató NoSQL infrastruktúráján, exportáláshoz külön eszközök kellenek. | **Teljes:** Markdown/JSON fájlok a Git repóban, verziózva. |
+| **Telepítési és üzemeltetési ráfordítás** | Közepes: 1 bináris, reverse proxy (pl. Caddy) HTTPS-hez, automatizált mentési szkript és verziófrissítés. | Alacsony: nincs szerverüzemeltetés, csak projekt- és SDK-konfiguráció. | Közepes: nincs DB, de külső OAuth-átjáró konfigurálása és üzemeltetése szükséges. |
+| **Hitelesítési biztonság és szerepkörök** | Beépített jelszavas hitelesítés, JWT és kollekciószintű szerepkör-szabályok; a frissítés az üzemeltető feladata. | Érett, Google által menedzselt hitelesítés és finom szemcséjű Security Rules. | GitHub-fiók kötelező minden szerkesztőnek; a szerepkör-szintű jogosultságkezelés durva szemcséjű (repó-jogosultságokra épül). |
+| **Várható terhelés és funkcionális illeszkedés** | Kis szervezetnél (néhány szerkesztő, ritka írás) bőséges; beépített fájltárolás és szerver oldali hook a titokvédő publikáláshoz. | Terhelésre bőséges, de a titokvédő publikálási végpont (Cloud Functions) fizetős csomagot igényel. | Strukturált rekordok relációi és bináris médiafájlok tárolása a Git repóban gyorsan eléri az 1 GB-os ajánlott korlátot. |
+
+### Súlyozott döntési mátrix (1–5 skála, 5 = legjobb)
+
+A súlyozás a kiírás prioritásait tükrözi: legnagyobb súlyt a **folyamatos erőforrás-igény (25%)** és a **költség / ingyenes korlátok (20%)** kapnak.
+
+| Szempont | Súly | PocketBase | Firebase (Spark) | Git-alapú (Decap) |
+| --- | ---: | ---: | ---: | ---: |
+| Folyamatos erőforrás-igény (RAM/CPU) | 25% | 5 (1,25) | 5 (1,25) | 4 (1,00) |
+| Költség és ingyenes csomag korlátai | 20% | 4 (0,80) | 3 (0,60) | 4 (0,80) |
+| Adatok tulajdonjoga és hordozhatósága | 15% | 5 (0,75) | 2 (0,30) | 5 (0,75) |
+| Hitelesítési biztonság és szerepkörök | 15% | 4 (0,60) | 5 (0,75) | 2 (0,30) |
+| Telepítési és üzemeltetési ráfordítás | 15% | 3 (0,45) | 5 (0,75) | 3 (0,45) |
+| Várható terhelés és funkcionális illeszkedés | 10% | 5 (0,50) | 3 (0,30) | 2 (0,20) |
+| **Súlyozott összpontszám** | **100%** | **4,35** | **3,95** | **3,50** |
+
+**A választás indoklása (PocketBase — 4,35 pont):**
+- **Minimális erőforrás-lábnyom önállóan:** Egyetlen statikusan fordított Go bináris beágyazott SQLite adatbázissal, külön adatbázis-szerver nélkül. A 256 MB RAM-korlátos mikropéldányon is kényelmesen elfut, miközben a publikus forgalom egyáltalán nem terheli.
+- **Teljes funkcionális illeszkedés fizetős kiegészítők nélkül:** A Firebase a szervermentes működés ellenére azért marad alul, mert a publikálást indító szerver oldali végponthoz (hogy a GitHub token ne kerüljön a kliensbe) és új fájltároló vödrökhöz bankkártyás Blaze csomag kell, emellett erős a szolgáltatóhoz kötöttség.
+- **Jobb szerepkör- és médiakezelés, mint a Git-alapú megközelítésnél:** A Git-alapú CMS-eknél minden szerkesztőnek GitHub-fiók kell, a bináris fájlok növelik a repót, és a finom szerepkör-szabályozás korlátozott. A PocketBase ezeket beépítve, teljes adattulajdonjog mellett oldja meg.
+
+### 2. Hostingmegközelítések összehasonlítása és választása
+
+| Réteg | Jelöltek | Fő jellemzők és korlátok | Választás és indoklás |
+| --- | --- | --- | --- |
+| **Backend host** | **Oracle Cloud Always Free Micro** (1/8 OCPU, 1 GB RAM, 0 EUR/hó) vs. **Kis VPS** (pl. Hetzner/Contabo, 2 GB RAM, ~4–5 EUR/hó) vs. **PaaS** (pl. Render/Fly.io ingyenes/mikro, alvó mód / hidegindítás) | A PaaS ingyenes csomagok alvó módja lassítja az admin belépést és megszakíthatja a hookokat; a kis VPS megbízható, de havi díjas; az Always Free Micro 0 EUR/hó és szigorú hardveres korláton (1 GB RAM) bizonyítja a kis erőforrás-igényt. | **Oracle Cloud Always Free Micro** (256 MB Docker memória-limittel). Tartalék: **kis VPS (≤ 5 EUR/hó)**, ha a régiós kapacitás korlátozott. |
+| **Statikus host (publikus + admin)** | **GitHub Pages** (0 EUR/hó, 1 GB oldal, 100 GB/hó, publikus repó) vs. **Cloudflare Pages** (0 EUR/hó, korlátlan sávszélesség, privát repó is) | Mindkettő 0 állandó alkalmazásszerver RAM/CPU-igényű CDN-alapú statikus kiszolgálás. A kiírás kifejezetten előnyben részesíti a GitHub-alapú generálást és telepítést. | **GitHub Pages** (szoros GitHub Actions integráció, egységes ökoszisztéma). Tartalék: **Cloudflare Pages**, ha privát repó vagy nagyobb sávszélesség szükséges. |
 
 ### Javasolt megoldás
 
-A rendszer egyetlen folyamatosan futó komponense egy kis erőforrás-igényű PocketBase backend (Oracle Cloud Always Free VM-en), amely az adatokat, a hitelesítést, a fájlokat és az API-szabályokat kezeli. Az admin felület statikus SvelteKit SPA (GitHub Pagesen, külön eredeten), amely a backend API-ját hívja a felhasználó tokenjével. A „Publikálás” gomb nem a GitHub API-t hívja, mert ehhez a tokent a böngészőkódba kellene tenni. Helyette a backend saját, hitelesítést és szerepkört ellenőrző végpontját hívja, amelynek szerver oldali hookja a GitHub Actions buildet indítja; a GitHub tokent csak a backend ismeri. A build a publikus API-ból lekéri a weboldal publikus beállításait (`sites`) és a publikált tartalmat, validálja a megosztott tartalom-szerződéssel, letölti és becsomagolja a hivatkozott fájlokat, letölti a külső blog nyilvános feedjét, SvelteKit sablonnal statikus oldalt generál, és GitHub Pagesre telepíti. A build végén állapotot jelez vissza a backendnek.
-
-### Kutatási kérdések
-
-| Vizsgálat | Összehasonlított változatok | Mért értékek |
-| --- | --- | --- |
-| Adattárolási, hitelesítési, fájltárolási és hostingmegközelítés | PocketBase (Oracle Cloud Always Free), Firebase (Spark), Git-alapú (GitHub + Decap CMS) | Költség, ingyenes csomag korlátai, adatok tulajdonjoga, telepítési ráfordítás, hitelesítési biztonság, várható terhelés |
-| Build indítása tartalomváltozáskor | Backend hook és repository dispatch, ütemezett build, kézi indítás | Indulási idő, megbízhatóság, titokkezelés |
-| Blogintegráció | Build idejű RSS/Atom feldolgozás gyorsítótárral, illetve gyorsítótár nélkül | Hibatűrés, frissesség, a feed korlátai |
-| Üzemeltetési igény | A választott backend tesztkörnyezetben | RAM, CPU, havi költség |
-
-### Backend- és hostingmegközelítések összehasonlítása
-
-*Az alábbi adatok a szolgáltatók hivatalos dokumentációi alapján rögzítve (ellenőrzés dátuma: 2026. december 1.; források: oracle.com/cloud/free, firebase.google.com/pricing, docs.github.com).*
-
-| Szempont | PocketBase (Oracle Cloud Always Free) | Firebase (Spark ingyenes csomag) | Git-alapú (GitHub + Decap CMS) |
-| --- | --- | --- | --- |
-| **Költség** | **0 EUR/hó** (szoftver nyílt forráskódú, Always Free VM ingyenes; tartalék VPS ≤ 5 EUR/hó). | **0 EUR/hó** a Spark csomagban; Cloud Functions és új Cloud Storage vödrök használatához bankkártyás Blaze csomag kell. | **0 EUR/hó** publikus repóval GitHub Free csomagban. |
-| **Ingyenes csomag korlátai** | Oracle Always Free: 2 ARM OCPU, 12 GB RAM, 200 GB Block Volume, 10 TB/hó kimenő forgalom (kapacitás-elérhetőség régiónként változó). | Firestore: 1 GiB tárhely, 50 000 olvasás / 20 000 írás naponta, 10 GiB/hó egress. Auth: 50 000 MAU (Identity Platformmal 3 000 DAU). Hosting: 10 GB tárhely, 360 MB/nap forgalom. | GitHub Pages: max. 1 GB publikált oldal, 1 GB ajánlott repóméret, 100 GB/hó sávszélesség (soft limit), 10 perc deploy timeout, csak publikus repó. Actions: publikus repón ingyenes (priváton 2 000 perc/hó). |
-| **Adatok tulajdonjoga** | Teljes: egyetlen SQLite fájl és fájlkönyvtár, bárhová szabadon költöztethető. | Szolgáltatóhoz kötött (vendor lock-in), exportáláshoz külön eszközök kellenek. | Teljes: az adatok Markdown/JSON fájlként a Git repóban, verziózva vannak. |
-| **Telepítési ráfordítás** | Közepes: egyetlen bináris, reverse proxy (pl. Caddy) HTTPS-hez és mentési szkript beállítása. | Alacsony: nincs szerverüzemeltetés, csak projekt- és SDK-konfiguráció. | Közepes: nincs adatbázis, de a hitelesítéshez külön OAuth-átjáró (proxy) szükséges. |
-| **Hitelesítési biztonság** | Beépített jelszavas hitelesítés és JWT, szerepkör-alapú API-szabályok; a frissítés az üzemeltető feladata. | Érett, Google által menedzselt hitelesítés és biztonsági szabályok. | GitHub-fiókra épül; minden szerkesztőnek GitHub-fiók kell, a jogosultságkezelés durva szemcséjű. |
-| **Várható terhelés** | Kis szervezetnél (néhány szerkesztő, ritka írás) bőven elegendő, ~30–80 MB RAM üresjáratban. | Kis szervezetnél bőségesen elegendő. | Kis szervezetnél elegendő, de nagyobb médiafájloknál a Git repó méretkorlátja szűk keresztmetszet. |
-
-**Döntés:** PocketBase (Oracle Cloud Always Free VM-en) + GitHub Actions és GitHub Pages kombináció. Indoklás: a folyamatos költség 0 EUR/hó, az adatok teljes tulajdonjoga megmarad, a hitelesítés, a szerepkör-szabályok és a fájlkezelés egyetlen alacsony erőforrás-igényű komponensben elérhető, és a szerver oldali hookkal megvalósítható a titokvédő publikálási végpont (amihez Firebase-ben már fizetős Blaze csomagú Cloud Functions kellene).
+A rendszer egyetlen folyamatosan futó komponense a 256 MB memória-limittel futtatott **PocketBase** backend (Oracle Cloud Always Free Micro példányon), amely az adatokat, a hitelesítést, a fájlokat és az API-szabályokat kezeli. Az admin felület statikus SvelteKit SPA (GitHub Pagesen, külön eredeten), amely a backend API-ját hívja a felhasználó tokenjével. A „Publikálás” gomb nem a GitHub API-t hívja, mert ehhez a tokent a böngészőkódba kellene tenni. Helyette a backend saját, hitelesítést és szerepkört ellenőrző végpontját hívja, amelynek szerver oldali hookja a GitHub Actions buildet indítja; a GitHub tokent csak a backend ismeri. A build a publikus API-ból lekéri a weboldal publikus beállításait (`sites`) és a publikált tartalmat, validálja a megosztott tartalom-szerződéssel, letölti és becsomagolja a hivatkozott fájlokat, letölti a külső blog nyilvános feedjét, SvelteKit sablonnal statikus oldalt generál, és GitHub Pagesre telepíti. A build végén állapotot jelez vissza a backendnek.
 
 ### Technológiai irány
 
 | Terület | Jelölt technológia / megközelítés | Megfontolás oka | Nyitott kérdés / kockázat |
 | --- | --- | --- | --- |
-| Backend, hitelesítés, fájltárolás | PocketBase (SQLite), Oracle Cloud Always Free VM | Kis erőforrásigény, 0 EUR/hó, beépített hitelesítés, fájlkezelés, API-szabályok | Always Free kapacitás-elérhetőség; verziófrissítések kompatibilitása. |
-| Admin felület | SvelteKit statikus adapterrel, SPA módban, TypeScript (GitHub Pages) | Egy stack az admin és a sablon számára, statikus kimenet, elkülönített eredet | A statikus SPA hitelesítésének és CORS-beállításainak kezelése. |
-| Publikus sablon | SvelteKit előrenderelve, TypeScript | A kiírás szerint Vue vagy SvelteKit | Második sablon (Vue) csak bővítésként. |
+| Backend, hitelesítés, fájltárolás | PocketBase (SQLite), Oracle Always Free Micro (256 MB limit) | Legkisebb állandó RAM/CPU-lábnyom, 0 EUR/hó, teljes adattulajdonjog, beépített auth és fájlkezelés | Always Free kapacitás-elérhetőség; verziófrissítések kompatibilitása. |
+| Admin felület | SvelteKit statikus adapterrel, SPA módban, TypeScript (GitHub Pages) | 0 állandó szervererőforrás, közös stack a sablonnal, elkülönített eredet | A statikus SPA hitelesítésének és CORS-beállításainak kezelése. |
+| Publikus sablon | SvelteKit előrenderelve, TypeScript | A kiírás szerint Vue vagy SvelteKit, 0 szerveroldali futásidejű igény | Második sablon (Vue) csak bővítésként. |
 | Generátor | Node.js alapú TypeScript szkript a buildben | Tartalom lekérése, validálás, fájlok becsomagolása, feed feldolgozása | A feed formátumának változása. |
 | Tartalom-szerződés és validáció | Megosztott TypeScript-csomag típusokkal és Zod-sémákkal | Az admin, a generátor és a sablon közötti jól definiált határ | A séma és a backend modell szinkronban tartása. |
 | Backend hookok | TypeScript forrás, `esbuild`-del Goja-kompatibilis JS-re fordítva | A „teljes egészében TypeScript” követelmény teljesítése | A PocketBase JS-motorja (Goja) által támogatott ES-funkciók köre. |
-| Build és hosting | GitHub Actions, GitHub Pages | Ingyenes, verziókezelt, statikus oldalakhoz illő | A publikus repó követelménye ingyenes csomagon; 1 GB kimeneti korlát. |
-| Repó és minőség | Monorepó, linter, tesztek, secret scanning a CI-ban | Közös típusok, egységes verziókezelés | Titok ne kerüljön a repóba. |
+| Build és hosting | GitHub Actions, GitHub Pages | Kiírás szerinti preferencia, 0 állandó alkalmazásszerver | A publikus repó követelménye ingyenes csomagon; 1 GB kimeneti korlát. |
+| Repó és minőség | Monorepó, linter, tesztek, secret scanning, Docker benchmark | Reprodukálható mérések, közös típusok, egységes verziókezelés | Titok ne kerüljön a repóba. |
 
 ### Kezdeti architektúravázlat
 
@@ -352,14 +376,14 @@ flowchart LR
   VIS["Látogató"]
   FEED["Külső blog<br/>RSS / Atom"]
   subgraph ADM["Védett zóna"]
-    ADMIN["Admin felület<br/>statikus SPA - GitHub Pages"]
-    PB[("Backend - Oracle Cloud<br/>adat, auth, fájlok, hookok")]
+    ADMIN["Admin felület<br/>statikus SPA - GitHub Pages<br/>0 szerver RAM/CPU"]
+    PB[("PocketBase - Micro VM<br/>egyedüli futó komponens<br/>≤ 100 MB üresjárati RAM")]
   end
-  subgraph CI["Build zóna"]
+  subgraph CI["Build zóna - eseményvezérelt"]
     GA["GitHub Actions<br/>generátor + fájlcsomagolás + sablon"]
   end
   subgraph PUB["Nyilvános zóna"]
-    SITE["Publikus oldal<br/>GitHub Pages"]
+    SITE["Publikus oldal<br/>GitHub Pages<br/>0 szerver RAM/CPU"]
   end
   ED --> ADMIN
   ADMIN -->|"JWT, REST"| PB
@@ -431,10 +455,11 @@ A külső blog feedje nyilvános, ezért a blogintegrációhoz nem kell titok. A
 
 | Kockázat / feltételezés | A 2. félévre tervezett validáció | Tartalék megközelítés |
 | --- | --- | --- |
+| A PocketBase terhelés alatt is 200 MB RAM és 256 MB konténer-limit alatt marad. | Összehasonlító Docker benchmark üresjáratban és párhuzamos szerkesztői + build-lekérdezési terheléssel. | SQLite cache-méret hangolása vagy memórialimit növelése 512 MB-ra. |
 | A backend hookja megbízhatóan és gyorsan indítja a GitHub Actions buildet. | Teszt build-indítás valós tartalomváltozással, az indulási idő és a sikeresség mérése. | Ütemezett és kézi build. |
 | A GitHub token nem kerülhet a kliensbe. | A gomb a backend végpontját hívja, secret scanning és a kimenet átvizsgálása a CI-ban. | Token visszavonása és cseréje. |
 | A külső blog feedje formátumot vált, nem elérhető vagy korlátozott. | Feldolgozó szkript tesztelése több feeddel és hibás bemenettel. | Hibatűrő feldolgozás, az utolsó sikeres lista használata, figyelmeztetés. |
-| Az Oracle Cloud Always Free kapacitás korlátozott vagy az adat elveszik. | VM létrehozása és tesztelése a 2. félév elején, rendszeres SQLite + fájl mentés, visszaállítási próba. | Kis VPS (≤ 5 EUR/hó, pl. Hetzner) ugyanazzal a PocketBase adatkészlettel. |
+| Az Oracle Cloud Always Free Micro kapacitás korlátozott vagy az adat elveszik. | VM létrehozása és tesztelése a 2. félév elején, rendszeres SQLite + fájl mentés, visszaállítási próba. | Kis VPS (≤ 5 EUR/hó, pl. Hetzner) ugyanazzal a PocketBase adatkészlettel. |
 | A GitHub Pages az ingyenes csomagon publikus repót és max. 1 GB kimenetet enged. | A generált kimenet méretének ellenőrzése mintatartalommal (50 oldal, 50 kép). | Cloudflare Pages (korlátlan statikus sávszélesség, ingyenes privát repó). |
 | A PocketBase verziófrissítései törhetik a kompatibilitást. | Verzió rögzítése, migrációs fájlok, frissítés előtti mentés. | Visszaállítás az előző verzióra. |
 | A TypeScript hookok futtathatók a PocketBase Goja JS-környezetében. | A publikálási hook prototípusa TypeScriptben, `esbuild` ES2019/CommonJS targettel fordítva. | Szigorúbb `esbuild` target (ES5/ES6) vagy külön kis TypeScript worker végpont. |

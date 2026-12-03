@@ -18,38 +18,20 @@ Témavezető: Laborci Gergely
 Projektazonosító: 2026-LG-03  
 
 ---
-<!-- @slide Probléma -->
+<!-- @slide Probléma és kutatási kérdés -->
 <!-- @slide-theme slate blue slate -->
 <!-- @slide-bg slate-900 -->
 
 <!-- @set-colors blue sky slate -->
-## _Probléma_
+## _Probléma és kutatási kérdés_
+
+<!-- @gap 3 -->
+<!-- @color gray -->
+- **Kis szervezet igénye:** bemutatkozó oldal, szerkeszthető aloldalak, blog, egyszerű admin felület.
+- **Hagyományos CMS ára:** folyamatosan futó alkalmazásszerver és külön adatbázis, magas állandó RAM/CPU-igény, karbantartás, nagyobb támadási felület.
 
 <!-- @gap 4 -->
-<!-- @color gray -->
-#### ___Egy kis szervezet weboldala___  
-- Kell neki
-  - bemutatkozó oldal és szerkeszthető tartalom
-  - blog
-  - egyszerű admin felület
-- A hagyományos CMS
-  - folyamatosan futó szerver és adatbázis
-  - állandó költség
-  - karbantartás és frissítés
-  - nagyobb támadási felület
-
----
-<!-- @slide Központi kérdés -->
-<!-- @slide-theme slate blue slate -->
-<!-- @slide-bg slate-900 -->
-
-<!-- @set-colors blue sky slate -->
-<!-- @gap 6 -->
-## _Központi kérdés_
-
-<!-- @gap 6 -->
-<!-- @color gray -->
-> Mi marad egy CMS-ből, ha csak az adatot és a belépést kell üzemeltetni, minden más pedig statikus?
+> **Központi kérdés:** Mely architektúra biztosítja a legkisebb folyamatos RAM- és CPU-igényt egy kis szervezet CMS-éhez, ha a publikus oldal és az admin felület is tisztán statikus?
 
 ---
 <!-- @slide A projekt ötlete -->
@@ -61,19 +43,19 @@ Projektazonosító: 2026-LG-03
 
 <!-- @gap 4 -->
 <!-- @color gray -->
-1. A szerkesztő statikus admin felületen dolgozik.
-2. Egy kis backend tárolja az adatot, a fájlokat és a felhasználókat.
-3. A „Publikálás” gomb automatikus buildet indít.
-4. A build a publikált tartalomból, a hivatkozott fájlokból és egy külső blogból statikus oldalt készít.
-5. A látogató csak statikus fájlokat kap.
+1. A szerkesztő statikus admin felületen dolgozik (0 szerver RAM/CPU).
+2. Egyetlen kis lábnyomú backend tárolja az adatot, fájlokat és felhasználókat.
+3. A „Publikálás” gomb eseményvezérelt buildet indít.
+4. A build a publikált tartalomból, becsomagolt fájlokból és külső blogból statikus oldalt készít.
+5. A látogató kizárólag statikus fájlokat kap (0 szerver RAM/CPU).
 
 <!-- @gap 2 -->
 <!-- @align center -->
 <!-- @scale 85% -->
 ```text
-admin felület → backend → build → statikus weboldal
-                            ↑
-                        külső blog
+statikus admin → kis backend → build → statikus weboldal
+                                 ↑
+                             külső blog
 ```
 
 ---
@@ -84,16 +66,36 @@ admin felület → backend → build → statikus weboldal
 <!-- @set-colors blue sky slate -->
 ## _Célfelhasználók_
 
-<!-- @gap 4 -->
+<!-- @gap 3 -->
 <!-- @color gray -->
-| Szerep         | Mit szeretne?                                  |
-| -------------- | ---------------------------------------------- |
-| Szerkesztő     | Kódolás nélkül frissíteni az oldalt.           |
-| Adminisztrátor | Felhasználókat és beállításokat kezelni.       |
-| Telepítő       | Olcsón, karbantartás nélkül üzemeltetni.       |
-| Látogató       | Gyors, megbízható oldalt látni.                |
+<!-- @scale 85% -->
+| Szerep | Mit szeretne? |
+| --- | --- |
+| Szerkesztő | Kódolás nélkül frissíteni az oldalt. |
+| Adminisztrátor | Felhasználókat és beállításokat kezelni. |
+| Telepítő | Minimális erőforrással, olcsón üzemeltetni. |
+| Látogató | Gyors, megbízható oldalt látni. |
 
+<!-- @gap 2 -->
 ##### *___A látogatónak nincs fiókja, nem látja a piszkozatokat.___*
+
+---
+<!-- @slide Kutatási fókusz -->
+<!-- @slide-theme slate blue slate -->
+<!-- @slide-bg slate-900 -->
+
+<!-- @set-colors blue sky slate -->
+### _Kutatási fókusz és összehasonlítás_
+
+<!-- @gap 3 -->
+<!-- @color gray -->
+<!-- @scale 80% -->
+| Vizsgált terület | Összehasonlított változatok |
+| --- | --- |
+| Backend és hitelesítés | PocketBase vs. Firebase vs. Git-alapú CMS |
+| Hostingmegközelítés | Mikropéldány vs. VPS vs. PaaS; GitHub vs. CF Pages |
+| Értékelési szempontok | RAM/CPU, költség, korlátok, tulajdonjog, biztonság |
+| Validáció (2. félév) | Súlyozott döntési mátrix + Docker benchmark |
 
 ---
 <!-- @slide Tervezett hatókör -->
@@ -103,49 +105,32 @@ admin felület → backend → build → statikus weboldal
 <!-- @set-colors blue sky slate -->
 ## _Tervezett hatókör_
 
-<!-- @gap 7 -->
+<!-- @gap 5 -->
 <!-- @color gray -->
-- Meghívásos regisztráció, belépés, két szerepkör
-- Oldalak, strukturált rekordok, fájlok
-- Statikus admin felület
-- Egyedi SvelteKit sablon
+- Backend- és hosting-összehasonlítás, súlyozott döntés, erőforrás-mérés
+- Meghívásos regisztráció, belépés, két szerepkör (admin, szerkesztő)
+- Oldalak, strukturált rekordok, fájlok kezelése
+- Statikus admin felület és egyedi SvelteKit sablon
 - Külső blog beépítése és fájlok becsomagolása buildkor
 - Publikálás egy gombbal, csak a publikált tartalom kerül ki
-- Hibakezelés: validáció, fájlműveletek, build
+- Validáció és hibakezelés (tartalom, fájl, build)
 
 ---
-<!-- @slide Kutatási rész -->
+<!-- @slide Nem része és bővítések -->
 <!-- @slide-theme slate blue slate -->
 <!-- @slide-bg slate-900 -->
 
 <!-- @set-colors blue sky slate -->
-### _Kutatási rész_
+### _Nem része / lehetséges bővítések_
 
-<!-- @gap 6 -->
+<!-- @gap 5 -->
 <!-- @color gray -->
-| Vizsgálat                  | Összehasonlítás                      |
-| -------------------------- | ------------------------------------ |
-| Backend és hitelesítés     | PocketBase vs. Firebase vs. Git-alapú |
-| Szempontok                 | Költség, korlátok, tulajdonjog, biztonság |
-| Build indítása             | Hook vs. ütemezett vs. kézi          |
-
----
-<!-- @slide Lehetséges bővítések -->
-<!-- @slide-theme slate blue slate -->
-<!-- @slide-bg slate-900 -->
-
-<!-- @set-colors blue sky slate -->
-### _Nem része / bővítések_
-
-<!-- @gap 7 -->
-<!-- @color gray -->
-- Nem része
-  - nyilvános önregisztráció
-  - közös, valós idejű szerkesztés
-  - blogbejegyzések tárolása és szerkesztése
-  - futó szerver a weboldalhoz
-- Lehetséges bővítés
-  - második sablon, sitemap, RSS
+- **Nem része az MVP-nek**
+  - nyilvános önregisztráció, közös valós idejű szerkesztés
+  - blogbejegyzések tárolása és szerkesztése a CMS-ben
+  - futó alkalmazásszerver a weboldalhoz vagy az adminhoz
+- **Lehetséges bővítések**
+  - második sablon (Vue), sitemap, saját RSS
   - piszkozat-előnézet, időzített publikálás
   - több weboldal egy példányból
 
@@ -155,9 +140,9 @@ admin felület → backend → build → statikus weboldal
 <!-- @slide-bg slate-900 -->
 
 <!-- @set-colors blue sky slate -->
-## _Felhasználói utak_
+## _Kezdeti felhasználói utak_
 
-<!-- @gap 15 -->
+<!-- @gap 3 -->
 ```mermaid
 flowchart LR
   A[Belépés] --> B[Oldal szerkesztése]
@@ -166,29 +151,15 @@ flowchart LR
   D --> E[Publikálás]
   E --> F[Build]
   F --> G[Élő oldal]
-  F -. hiba .-> H[Állapot: sikertelen]
+  F -. hiba .-> H[Sikertelen]
 ```
 
----
-<!-- @slide Fő utak -->
-<!-- @slide-theme slate blue slate -->
-<!-- @slide-bg slate-900 -->
-
-<!-- @set-colors blue sky slate -->
-### _A három fő út_
-
-<!-- @gap 4 -->
+<!-- @gap 3 -->
 <!-- @color gray -->
-**1. Szerkesztő publikál**  
-Belépés → oldal és fájl → publikálás → élő oldal
-
-<!-- @gap 3 -->
-**2. Látogató böngész**  
-Oldalak → blogbejegyzések → átlépés az eredeti bloghoz
-
-<!-- @gap 3 -->
-**3. Telepítő üzembe helyez**  
-Backend → titkok → első adminisztrátor → első build
+<!-- @scale 85% -->
+- **Szerkesztő:** belépés → tartalom és fájl → publikálás → élő oldal
+- **Látogató:** statikus oldalak → bloglista → átlépés a külső bloghoz
+- **Telepítő:** mikropéldány backend → titkok → első admin → első build
 
 ---
 <!-- @slide Következő lépések -->
@@ -200,10 +171,10 @@ Backend → titkok → első adminisztrátor → első build
 
 <!-- @gap 4 -->
 <!-- @color gray -->
-- A backend-megközelítések összehasonlítása és költségelemzés
-- Adatmodell és tartalom-szerződés véglegesítése
-- Teljes wireframe-készlet elkészítése
-- Hosting és telepítési terv rögzítése
+- A backend- és hosting-megközelítések részletes összehasonlítása
+- Súlyozott döntési mátrix és a választás indoklása
+- Adatmodell, tartalom-szerződés és wireframe-ek véglegesítése
+- A 2. féléves erőforrás-benchmark megtervezése
 
 ---
 <!-- @slide Köszönöm -->
